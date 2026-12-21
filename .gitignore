@@ -1,3 +1,4 @@
 .env
 BeruniyRashMock/venv
 BeruniyRashMock/data/app.db
+.idea

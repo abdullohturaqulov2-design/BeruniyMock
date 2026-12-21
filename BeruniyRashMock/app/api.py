@@ -51,12 +51,35 @@ async def my_attempt(s: AsyncSession, user: User, attempt_id: int) -> tuple[Atte
 def template_file(version_path: Optional[str]) -> Optional[Path]:
     return (UPLOAD_DIR / version_path) if version_path else None
 
+#
+# def cert_data(owner: User, t: Test, a: Attempt) -> dict:
+#     d0 = (t.finished_at or a.submitted_at or utcnow()).date()
+#     return {"name": full_name(owner).upper(), "level": a.level, "percent": f"{a.percent:.1f}%", "code": t.code,
+#             "number": f"BRM-{t.code}-{a.id:05d}", "issued": d0.strftime("%d.%m.%Y"),
+#             "expires": rash.add_years(d0, 3).strftime("%d.%m.%Y"), "qr_url": f"https://t.me/{BOT_USERNAME}"}
+
 
 def cert_data(owner: User, t: Test, a: Attempt) -> dict:
     d0 = (t.finished_at or a.submitted_at or utcnow()).date()
-    return {"name": full_name(owner).upper(), "level": a.level, "percent": f"{a.percent:.1f}%", "code": t.code,
-            "number": f"BRM-{t.code}-{a.id:05d}", "issued": d0.strftime("%d.%m.%Y"),
-            "expires": rash.add_years(d0, 3).strftime("%d.%m.%Y"), "qr_url": f"https://t.me/{BOT_USERNAME}"}
+    sections = []
+    for item in (a.details or []):
+        if isinstance(item, dict) and item.get("section") and item.get("percent") is not None:
+            sections.append((item["section"], item["percent"]))
+    return {
+        "name": full_name(owner).upper(),
+        "familiya": (owner.last_name or "").upper(),
+        "ism": (owner.first_name or "").upper(),
+        "subject": t.title or "Tarix",
+        "score": f"{a.score:g}" if a.score is not None else "—",
+        "level": a.level,
+        "percent": f"{a.percent:.1f}%",
+        "code": t.code,
+        "number": f"BRM-{t.code}-{a.id:05d}",
+        "issued": d0.strftime("%d.%m.%Y"),
+        "expires": rash.add_years(d0, 3).strftime("%d.%m.%Y"),
+        "bolimlar": sections,
+        "qr_url": f"https://t.me/{BOT_USERNAME}?start=cert_{a.id}" if BOT_USERNAME else None,
+    }
 
 
 async def make_cert(s: AsyncSession, a: Attempt, t: Test, owner: User) -> Path:

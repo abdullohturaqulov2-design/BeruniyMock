@@ -24,7 +24,7 @@ from .deps import current_user, get_session, test_dict, time_left, user_dict
 from .loader import bot
 from .services import full_name, media_url
 
-from aiogram.types import FSInputFile
+# from aiogram.types import FSInputFile
 
 router = APIRouter(prefix="/api")
 
@@ -302,21 +302,3 @@ async def certificate_image(attempt_id: int, download: int = 0, user: User = Dep
     return FileResponse(path, media_type="image/png",
                         filename=f"sertifikat_{t.code}.png" if download else None)
 
-
-@router.post("/certificates/{attempt_id}/send")
-async def send_certificate_to_chat(
-    attempt_id: int,
-    user: User = Depends(current_user),
-    s: AsyncSession = Depends(get_session),
-):
-    a, t = await my_attempt(s, user, attempt_id)
-    if a.status != "graded" or not a.level:
-        raise HTTPException(404, "no_certificate")
-    owner = await s.get(User, a.user_id)
-    path = await make_cert(s, a, t, owner)
-    await bot.send_document(
-        chat_id=owner.chat_id,
-        document=FSInputFile(path),
-        caption=f"Tarix fani sertifikati ({a.level} • {a.percent:.1f}%)",
-    )
-    return {"ok": True}

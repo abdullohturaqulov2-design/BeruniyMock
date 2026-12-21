@@ -270,18 +270,18 @@ async function vCerts() {
     <button class="btn" data-dl="${c.id}" data-code="${esc(c.code)}">⬇️ ${esc(t('download'))}</button></div>`).join('') : `<div class="empty"><i>🎓</i>${esc(t('no_certs'))}</div>`);
   bindHeader();
   document.querySelectorAll('[data-cimg]').forEach(async im => { try { im.src = await blobUrl(`/api/certificates/${im.dataset.cimg}/image`); } catch (e) {} });
-//  document.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => {
-//    try {
-//      if (tg && TOKEN && tg.openLink) tg.openLink(`${location.origin}/api/certificates/${b.dataset.dl}/image?download=1&t=${encodeURIComponent(TOKEN)}`);
-//      else await downloadBlob(`/api/certificates/${b.dataset.dl}/image?download=1`, `sertifikat_${b.dataset.code}.png`);
-//    } catch (e) { toast(t('err')); }
-//  });
   document.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => {
     try {
-      await api(/api/certificates/${b.dataset.dl}/send, { method: 'POST' });
-      toast(t('saved_ok'));
+      if (tg && TOKEN && tg.openLink) tg.openLink(`${location.origin}/api/certificates/${b.dataset.dl}/image?download=1&t=${encodeURIComponent(TOKEN)}`);
+      else await downloadBlob(`/api/certificates/${b.dataset.dl}/image?download=1`, `sertifikat_${b.dataset.code}.png`);
     } catch (e) { toast(t('err')); }
   });
+//  document.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => {
+//    try {
+//      await api(/api/certificates/${b.dataset.dl}/send, { method: 'POST' });
+//      toast(t('saved_ok'));
+//    } catch (e) { toast(t('err')); }
+//  });
 }
 
 /* ---------------- Profil ---------------- */

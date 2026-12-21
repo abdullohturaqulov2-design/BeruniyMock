@@ -1,0 +1,13 @@
+aiogram==3.13.1
+pydantic>=2.4,<2.10
+fastapi>=0.110,<0.116
+uvicorn[standard]>=0.30
+SQLAlchemy[asyncio]>=2.0.30
+aiosqlite>=0.20
+asyncpg>=0.29
+python-multipart>=0.0.9
+Pillow>=10.1
+qrcode[pil]>=7.4
+reportlab>=4.0
+numpy>=1.26
+python-dotenv>=1.0

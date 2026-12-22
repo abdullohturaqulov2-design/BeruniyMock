@@ -57,13 +57,10 @@ T = {
 
         "btn_ads": "📢 Reklama tarqatish",
         "btn_users_pdf": "👥 Foydalanuvchilar",
-        "ads_prompt": (
-            "📢 Reklama yuboring: matn, rasm, video, fayl (PDF/ZIP/DOCX) yoki "
-            "rasm/video + matn ko‘rinishida. Bekor qilish uchun /cancel yozing."
-        ),
+        "ads_prompt": "📢 Reklama yuboring: matn, rasm, video, fayl yoki aralash xabar. Bekor qilish: /cancel",
         "ads_started": "⏳ Reklama {n} ta foydalanuvchiga yuborilmoqda...",
         "ads_done": "✅ Reklama yakunlandi. Yetkazildi: <b>{ok}</b>, xato: <b>{fail}</b>.",
-        "users_pdf_wait": "⏳ Foydalanuvchilar ro‘yxati PDF qilib tayyorlanmoqda...",
+        "users_pdf_wait": "⏳ Foydalanuvchilar PDF tayyorlanmoqda...",
         "users_pdf_caption": "👥 Barcha foydalanuvchilar ({n} ta)",
         "cancelled": "❌ Bekor qilindi.",
     },
@@ -115,6 +112,15 @@ T = {
         "no_level": "Без сертификата",
         "btn_results": "📊 Мои результаты",
         "news_notice": "📰 <b>{title}</b>\n\n{text}",
+
+        "btn_ads": "📢 Рассылка",
+        "btn_users_pdf": "👥 Пользователи",
+        "ads_prompt": "📢 Отправьте рекламу: текст, фото, видео, файл или медиа с текстом. Отмена: /cancel",
+        "ads_started": "⏳ Рассылка запускается для {n} пользователей...",
+        "ads_done": "✅ Рассылка завершена. Доставлено: <b>{ok}</b>, ошибок: <b>{fail}</b>.",
+        "users_pdf_wait": "⏳ Формируется PDF со списком пользователей...",
+        "users_pdf_caption": "👥 Все пользователи ({n})",
+        "cancelled": "❌ Отменено.",
     },
     "en": {
         "choose_lang": "🌐 Tilni tanlang / Выберите язык / Choose language",
@@ -164,6 +170,15 @@ T = {
         "no_level": "No certificate",
         "btn_results": "📊 View my results",
         "news_notice": "📰 <b>{title}</b>\n\n{text}",
+
+        "btn_ads": "📢 Broadcast",
+        "btn_users_pdf": "👥 Users",
+        "ads_prompt": "📢 Send an ad: text, photo, video, file, or media with caption. Cancel: /cancel",
+        "ads_started": "⏳ Broadcasting to {n} users...",
+        "ads_done": "✅ Broadcast finished. Sent: <b>{ok}</b>, failed: <b>{fail}</b>.",
+        "users_pdf_wait": "⏳ Generating users PDF...",
+        "users_pdf_caption": "👥 All users ({n})",
+        "cancelled": "❌ Cancelled.",
     },
 }
 

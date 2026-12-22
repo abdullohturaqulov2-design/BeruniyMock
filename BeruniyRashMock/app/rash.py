@@ -277,7 +277,7 @@ import urllib.request
 def gemini_check_open_parts(
     items: list[dict],
     api_key: str,
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.5-flash-lite",
     timeout: int = 25,
 ) -> dict[tuple[int, str], bool] | None:
     """
@@ -322,7 +322,8 @@ def gemini_check_open_parts(
             part = str(row["part"]).lower()
             out[(q, part)] = bool(row["ok"])
         return out
-    except Exception:
+        except Exception as e:
+        logging.getLogger("rash").warning("gemini_check_open_parts xatosi: %s", e)
         return None
 
 

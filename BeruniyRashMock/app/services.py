@@ -138,7 +138,7 @@ async def finish_test(test_id: int) -> bool:
         # --- 4c: Shu yerga qo'yiladi (for a, r in zip(atts, results): dan OLDIN) ---
         if GEMINI_API_KEY:
             pending_items = []
-            index_map = []
+            index_map = []  # (att_idx, q, p, resp_pos, item_idx)
             for i, a in enumerate(atts):
                 ans = a.answers or {}
                 details = results[i]["details"]
@@ -152,18 +152,25 @@ async def finish_test(test_id: int) -> bool:
                         det_q = next((d for d in details if d.get("q") == q), None)
                         for p in ("a", "b"):
                             u_val = u_q.get(p) if isinstance(u_q, dict) else None
-                            key_val = key_q.get(p)
+                            key_val = key_q.get(p) if isinstance(key_q, dict) else None
                             part_ok = False
                             if det_q and det_q.get("type") == "open":
                                 part_ok = any(x.get("part") == p and x.get("ok") for x in det_q.get("parts", []))
                             if u_val and key_val and not part_ok:
                                 item_idx = len(pending_items)
-                                pending_items.append({"q": q, "part": p, "key": key_val, "user": u_val})
+                                pending_items.append({
+                                    "id": item_idx,
+                                    "q": q,
+                                    "part": p,
+                                    "key": key_val,
+                                    "user": u_val,
+                                })
                                 index_map.append((i, q, p, pos, item_idx))
                             pos += 1
 
             if pending_items:
-                ai_res = await asyncio.to_thread(
+                ai_res = await
+                asyncio.to_thread(
                     rash.gemini_check_open_parts, pending_items, GEMINI_API_KEY, GEMINI_GRADER_MODEL
                 )
                 if ai_res:

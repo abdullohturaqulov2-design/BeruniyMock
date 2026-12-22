@@ -376,14 +376,6 @@ async def admin_reply_send(m: Message, state: FSMContext):
     await m.answer(tr(a.lang, "admin_reply_sent" if res else "admin_reply_fail"))
 
 
-# ------------------------------------------------------------------ boshqa xabarlar
-@router.message(StateFilter(None), F.text)
-async def fallback(m: Message, state: FSMContext):
-    u = await need_user(m, state)
-    if u:
-        await m.answer(tr(u.lang, "use_menu"), reply_markup=main_kb(u))
-
-
 
 class BroadcastAd(StatesGroup):
     media = State()
@@ -445,3 +437,13 @@ async def cmd_cancel(m: Message, state: FSMContext):
     await state.clear()
     kb = admin_kb(u) if u.is_admin else main_kb(u)
     await m.answer(tr(u.lang, "cancelled"), reply_markup=kb)
+
+
+# ------------------------------------------------------------------ boshqa xabarlar
+@router.message(StateFilter(None), F.text)
+async def fallback(m: Message, state: FSMContext):
+    u = await need_user(m, state)
+    if u:
+        await m.answer(tr(u.lang, "use_menu"), reply_markup=main_kb(u))
+
+

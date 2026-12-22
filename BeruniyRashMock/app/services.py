@@ -169,8 +169,7 @@ async def finish_test(test_id: int) -> bool:
                             pos += 1
 
             if pending_items:
-                ai_res = await
-                asyncio.to_thread(
+                ai_res = await asyncio.to_thread(
                     rash.gemini_check_open_parts, pending_items, GEMINI_API_KEY, GEMINI_GRADER_MODEL
                 )
                 if ai_res:

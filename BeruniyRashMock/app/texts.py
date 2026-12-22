@@ -47,10 +47,25 @@ T = {
         "btn_start_test": "▶️ Testni boshlash",
         "pdf_caption": "📄 <b>{code}</b> kodli test (PDF)\n🔑 Test kodi: <code>{code}</code>",
         "test_finished_all": "🏁 <b>{code}</b> kodli test yakunlandi.\nIshtirokchilar soni: <b>{n}</b>.",
-        "result_msg": "🏁 <b>{code}</b> kodli test yakunlandi!\n\n📊 Natijangiz: <b>{percent}%</b>\n🎖 Daraja: <b>{level}</b>\n🏆 O'rin: <b>{rank} / {n}</b>\n\n💡 {motivation}\n\n📂 Batafsil ma'lumot «Natijalarim» bo'limida.",
+        "result_msg": "🏁 <b>{code}</b> kodli test yakunlandi!\n\n📊 Natijangiz: <b>{percent}%</b> (<b>{score} / {max_score}</b> ball)\n🎖 Daraja: <b>{level}</b>\n🏆 O'rin: <b>{rank} / {n}</b>\n\n💡 {motivation}\n\n📂 Batafsil ma'lumot «Natijalarim» bo'limida.",
         "no_level": "Sertifikatsiz",
         "btn_results": "📊 Natijalarimni ko'rish",
         "news_notice": "📰 <b>{title}</b>\n\n{text}",
+
+
+
+
+        "btn_ads": "📢 Reklama tarqatish",
+        "btn_users_pdf": "👥 Foydalanuvchilar",
+        "ads_prompt": (
+            "📢 Reklama yuboring: matn, rasm, video, fayl (PDF/ZIP/DOCX) yoki "
+            "rasm/video + matn ko‘rinishida. Bekor qilish uchun /cancel yozing."
+        ),
+        "ads_started": "⏳ Reklama {n} ta foydalanuvchiga yuborilmoqda...",
+        "ads_done": "✅ Reklama yakunlandi. Yetkazildi: <b>{ok}</b>, xato: <b>{fail}</b>.",
+        "users_pdf_wait": "⏳ Foydalanuvchilar ro‘yxati PDF qilib tayyorlanmoqda...",
+        "users_pdf_caption": "👥 Barcha foydalanuvchilar ({n} ta)",
+        "cancelled": "❌ Bekor qilindi.",
     },
     "ru": {
         "choose_lang": "🌐 Tilni tanlang / Выберите язык / Choose language",
@@ -96,7 +111,7 @@ T = {
         "btn_start_test": "▶️ Начать тест",
         "pdf_caption": "📄 Тест с кодом <b>{code}</b> (PDF)\n🔑 Код теста: <code>{code}</code>",
         "test_finished_all": "🏁 Тест с кодом <b>{code}</b> завершён.\nКоличество участников: <b>{n}</b>.",
-        "result_msg": "🏁 Тест <b>{code}</b> завершён!\n\n📊 Ваш результат: <b>{percent}%</b>\n🎖 Уровень: <b>{level}</b>\n🏆 Место: <b>{rank} / {n}</b>\n\n💡 {motivation}\n\n📂 Подробности — в разделе «Мои результаты».",
+        "result_msg": "🏁 Тест <b>{code}</b> завершён!\n\n📊 Ваш результат: <b>{percent}%</b> (<b>{score} / {max_score}</b> баллов)\n🎖 Уровень: <b>{level}</b>\n🏆 Место: <b>{rank} / {n}</b>\n\n💡 {motivation}\n\n📂 Подробности — в разделе «Мои результаты».",
         "no_level": "Без сертификата",
         "btn_results": "📊 Мои результаты",
         "news_notice": "📰 <b>{title}</b>\n\n{text}",
@@ -145,7 +160,7 @@ T = {
         "btn_start_test": "▶️ Start test",
         "pdf_caption": "📄 Test <b>{code}</b> (PDF)\n🔑 Test code: <code>{code}</code>",
         "test_finished_all": "🏁 Test <b>{code}</b> has finished.\nParticipants: <b>{n}</b>.",
-        "result_msg": "🏁 Test <b>{code}</b> has finished!\n\n📊 Your result: <b>{percent}%</b>\n🎖 Level: <b>{level}</b>\n🏆 Rank: <b>{rank} / {n}</b>\n\n💡 {motivation}\n\n📂 Details are in the «My results» section.",
+        "result_msg": "🏁 Test <b>{code}</b> has finished!\n\n📊 Your result: <b>{percent}%</b> (<b>{score} / {max_score}</b> pts)\n🎖 Level: <b>{level}</b>\n🏆 Rank: <b>{rank} / {n}</b>\n\n💡 {motivation}\n\n📂 Details are in the «My results» section.",
         "no_level": "No certificate",
         "btn_results": "📊 View my results",
         "news_notice": "📰 <b>{title}</b>\n\n{text}",

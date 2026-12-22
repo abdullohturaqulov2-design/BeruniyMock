@@ -19,6 +19,18 @@ from .db import Session, User, get_setting
 from .services import admin_chat_ids, esc, full_name, safe, webapp_ok, webapp_url
 from .texts import LANG_NAMES, tr, all_texts
 
+
+
+
+from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
+                           KeyboardButton, Message, ReplyKeyboardMarkup, ReplyKeyboardRemove, WebAppInfo)
+from sqlalchemy import func, select
+...
+from .services import (admin_chat_ids, broadcast_ad_message, build_users_pdf, esc, full_name, safe,
+                       webapp_ok, webapp_url)
+
+
+
 log = logging.getLogger("bot")
 router = Router()
 LANG_BY_TEXT = {v: k for k, v in LANG_NAMES.items()}
@@ -91,12 +103,12 @@ def main_kb(u: User) -> ReplyKeyboardMarkup:
     ])
 
 
-def admin_kb(u: User) -> ReplyKeyboardMarkup:
-    L = u.lang
-    return ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
-        [web_btn(tr(L, "btn_admin_open"), "/admin-app", u.chat_id)],
-        [KeyboardButton(text=tr(L, "btn_main_menu"))],
-    ])
+# def admin_kb(u: User) -> ReplyKeyboardMarkup:
+#     L = u.lang
+#     return ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
+#         [web_btn(tr(L, "btn_admin_open"), "/admin-app", u.chat_id)],
+#         [KeyboardButton(text=tr(L, "btn_main_menu"))],
+#     ])
 
 
 async def start_registration(m: Message, state: FSMContext, u: User) -> None:
@@ -370,3 +382,66 @@ async def fallback(m: Message, state: FSMContext):
     u = await need_user(m, state)
     if u:
         await m.answer(tr(u.lang, "use_menu"), reply_markup=main_kb(u))
+
+
+
+class BroadcastAd(StatesGroup):
+    media = State()
+
+
+def admin_kb(u: User) -> ReplyKeyboardMarkup:
+    L = u.lang
+    return ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
+        [web_btn(tr(L, "btn_admin_open"), "/admin-app", u.chat_id)],
+        [KeyboardButton(text=tr(L, "btn_ads")), KeyboardButton(text=tr(L, "btn_users_pdf"))],
+        [KeyboardButton(text=tr(L, "btn_main_menu"))],
+    ])
+
+
+@router.message(F.text.in_(all_texts("btn_ads")))
+async def btn_ads(m: Message, state: FSMContext):
+    u = await get_user(m.from_user)
+    if not u.is_admin:
+        return await m.answer(tr(u.lang, "not_admin"))
+    await state.clear()
+    await state.set_state(BroadcastAd.media)
+    await m.answer(tr(u.lang, "ads_prompt"), reply_markup=admin_kb(u))
+
+
+@router.message(F.text.in_(all_texts("btn_users_pdf")))
+async def btn_users_pdf(m: Message, state: FSMContext):
+    u = await get_user(m.from_user)
+    if not u.is_admin:
+        return await m.answer(tr(u.lang, "not_admin"))
+    await state.clear()
+    wait_msg = await m.answer(tr(u.lang, "users_pdf_wait"))
+    pdf_bytes, n = await build_users_pdf()
+    await m.answer_document(
+        BufferedInputFile(pdf_bytes, filename="foydalanuvchilar.pdf"),
+        caption=tr(u.lang, "users_pdf_caption", n=n),
+        reply_markup=admin_kb(u),
+    )
+    await safe(wait_msg.delete)
+
+
+@router.message(BroadcastAd.media)
+async def broadcast_ad_receive(m: Message, state: FSMContext):
+    u = await get_user(m.from_user)
+    if not u.is_admin:
+        await state.clear()
+        return await m.answer(tr(u.lang, "not_admin"))
+    await state.clear()
+    async with Session() as s:
+        total = (await s.scalar(select(func.count()).select_from(User).where(User.registered == True))) or 0  # noqa: E712
+    await m.answer(tr(u.lang, "ads_started", n=total))
+    ok_cnt, fail_cnt = await broadcast_ad_message(m)
+    await m.answer(tr(u.lang, "ads_done", ok=ok_cnt, fail=fail_cnt), reply_markup=admin_kb(u))
+
+
+
+@router.message(Command("cancel"))
+async def cmd_cancel(m: Message, state: FSMContext):
+    u = await get_user(m.from_user)
+    await state.clear()
+    kb = admin_kb(u) if u.is_admin else main_kb(u)
+    await m.answer(tr(u.lang, "cancelled"), reply_markup=kb)

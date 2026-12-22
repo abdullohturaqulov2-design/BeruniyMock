@@ -25,15 +25,30 @@ from typing import Optional
 import numpy as np
 
 # (daraja, minimal foiz) - past darajaga sertifikat berilmaydi
-LEVELS = [("A+", 70.0), ("A", 65.0), ("B+", 60.0), ("B", 55.0), ("C+", 50.0), ("C", 46.0)]
+# LEVELS = [("A+", 70.0), ("A", 65.0), ("B+", 60.0), ("B", 55.0), ("C+", 50.0), ("C", 46.0)]
+# (daraja, minimal ball) - maksimal ball 72.5; past darajaga sertifikat berilmaydi
+LEVELS = [
+    ("A+", 70.0),
+    ("A", 65.0),
+    ("B+", 60.0),
+    ("B", 55.0),
+    ("C+", 50.0),
+    ("C", 46.0),
+]
 CERT_LEVELS = {l for l, _ in LEVELS}
 MIN_CALIBRATION = 5
 SHRINK_K = 10.0
 
 
-def level_for(percent: float) -> str:
+# def level_for(percent: float) -> str:
+#     for name, lo in LEVELS:
+#         if percent >= lo:
+#             return name
+#     return ""
+
+def level_for(score: float) -> str:
     for name, lo in LEVELS:
-        if percent >= lo:
+        if score >= lo:
             return name
     return ""
 
@@ -167,7 +182,7 @@ def grade_test(key: dict, answers_list: list[dict]) -> list[dict]:
             percent = 0.0
         out.append({
             "raw": round(raw, 2), "max": round(MAX_SCORE, 2), "theta": round(float(th[i]), 3),
-            "percent": percent, "level": level_for(percent), "details": details,
+            "percent": percent, "level": level_for(raw), "details": details,
             "correct": sum(1 for d in details if d["ok"]),
         })
     return out
@@ -253,3 +268,103 @@ def motivation(lang: str, kind: str = "gen", day: Optional[date] = None, salt: i
     lst = MOT.get(lang, MOT["uz"])[kind]
     day = day or date.today()
     return lst[(day.toordinal() + salt) % len(lst)]
+
+
+import json
+import urllib.request
+
+
+def gemini_check_open_parts(
+    items: list[dict],
+    api_key: str,
+    model: str = "gemini-2.5-flash",
+    timeout: int = 25,
+) -> dict[tuple[int, str], bool] | None:
+    """
+    items: [{"q": 36, "part": "a", "key": "Samarqand|Samarqand shahri", "user": "samrqand"}]
+    Qaytaradi: {(q, part): bool} yoki API ishlamasa None.
+    """
+    if not api_key or not items:
+        return None
+
+    prompt = (
+        "Siz imtihon tekshiruvchisiz. Foydalanuvchi javobini kalit (bir nechta variant '|' bilan "
+        "ajratilgan bo'lishi mumkin) bilan solishtiring. Imloviy xatolar, kelishik/qo'shimcha "
+        "farqlari, katta-kichik harf, sonlarda vergul/nuqta va mazmunan bir xil javoblarni "
+        "TO'G'RI (true) deb hisoblang. Faqat JSON qaytaring:\n"
+        '{"results":[{"q":36,"part":"a","ok":true}]}\n\n'
+        + json.dumps({"items": items}, ensure_ascii=False)
+    )
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(text)
+        out: dict[tuple[int, str], bool] = {}
+        for row in parsed.get("results", []):
+            q = int(row["q"])
+            part = str(row["part"]).lower()
+            out[(q, part)] = bool(row["ok"])
+        return out
+    except Exception:
+        return None
+
+
+def rebuild_result_from_resp(key: dict, ans: dict, resp: list[int], details: list[dict], theta: float) -> dict:
+    """Gemini o'zgartirgan 0/1 javoblar massividan raw, percent, level va details ni qayta hisoblaydi."""
+    R_row = np.array(resp, dtype=float)
+    raw = float(np.dot(R_row, W))
+    percent = float(100.0 * (W * _sig(theta - B0)).sum() / W.sum())
+    percent = round(max(0.0, min(100.0, percent)), 1)
+    if raw == 0:
+        percent = 0.0
+
+    resp_map: dict[tuple[int, Optional[str]], int] = {}
+    idx = 0
+    for q in range(1, 46):
+        if q <= 35:
+            resp_map[(q, None)] = int(resp[idx])
+            idx += 1
+        else:
+            for p in ("a", "b"):
+                resp_map[(q, p)] = int(resp[idx])
+                idx += 1
+
+    new_details = []
+    for d in details:
+        if d.get("type") == "open":
+            q = d["q"]
+            parts = []
+            for p_item in d["parts"]:
+                p = p_item["part"]
+                ok = bool(resp_map.get((q, p), 0))
+                parts.append({**p_item, "ok": ok})
+            new_details.append({**d, "parts": parts, "ok": all(x["ok"] for x in parts)})
+        else:
+            new_details.append(d)
+
+    return {
+        "raw": round(raw, 2),
+        "max": round(MAX_SCORE, 2),
+        "theta": round(float(theta), 3),
+        "percent": percent,
+        "level": level_for(raw),
+        "details": new_details,
+        "correct": sum(1 for d in new_details if d["ok"]),
+    }

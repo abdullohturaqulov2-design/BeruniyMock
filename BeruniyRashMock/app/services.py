@@ -20,6 +20,11 @@ from .loader import bot
 from .security import token_for
 from .texts import tr
 
+
+from io import BytesIO
+from .config import GEMINI_API_KEY, GEMINI_GRADER_MODEL
+
+
 log = logging.getLogger("services")
 _tasks: set = set()
 
@@ -129,11 +134,58 @@ async def finish_test(test_id: int) -> bool:
                 a.submitted_at = min(now, end_limit)
                 a.status = "submitted"
         results = await asyncio.to_thread(rash.grade_test, test.answers, [a.answers for a in atts])
+
+        # --- 4c: Shu yerga qo'yiladi (for a, r in zip(atts, results): dan OLDIN) ---
+        if GEMINI_API_KEY:
+            pending_items = []
+            index_map = []
+            for i, a in enumerate(atts):
+                ans = a.answers or {}
+                details = results[i]["details"]
+                pos = 0
+                for q in range(1, 46):
+                    if q <= 35:
+                        pos += 1
+                    else:
+                        key_q = test.answers.get(str(q)) or {}
+                        u_q = ans.get(str(q)) or {}
+                        det_q = next((d for d in details if d.get("q") == q), None)
+                        for p in ("a", "b"):
+                            u_val = u_q.get(p) if isinstance(u_q, dict) else None
+                            key_val = key_q.get(p)
+                            part_ok = False
+                            if det_q and det_q.get("type") == "open":
+                                part_ok = any(x.get("part") == p and x.get("ok") for x in det_q.get("parts", []))
+                            if u_val and key_val and not part_ok:
+                                item_idx = len(pending_items)
+                                pending_items.append({"q": q, "part": p, "key": key_val, "user": u_val})
+                                index_map.append((i, q, p, pos, item_idx))
+                            pos += 1
+
+            if pending_items:
+                ai_res = await
+                asyncio.to_thread(
+                    rash.gemini_check_open_parts, pending_items, GEMINI_API_KEY, GEMINI_GRADER_MODEL
+                )
+                if ai_res:
+                    resp_vectors = []
+                    for a in atts:
+                        resp_i, _ = rash.score_attempt(test.answers, a.answers or {})
+                        resp_vectors.append(resp_i)
+                    for i, q, p, pos, _ in index_map:
+                        if ai_res.get((q, p)) is True:
+                            resp_vectors[i][pos] = 1
+                    for i, a in enumerate(atts):
+                        results[i] = rash.rebuild_result_from_resp(
+                            test.answers, a.answers or {}, resp_vectors[i], results[i]["details"], results[i]["theta"]
+                        )
+        # --- 4c tugadi ---
+
         for a, r in zip(atts, results):
             a.score, a.max_score, a.theta = r["raw"], r["max"], r["theta"]
             a.percent, a.level, a.correct, a.details = r["percent"], r["level"], r["correct"], r["details"]
             a.status = "graded"
-        order = sorted(atts, key=lambda a: (-(a.percent or 0), ((a.submitted_at or a.started_at) - a.started_at).total_seconds()))
+        order = sorted(atts, key=lambda a: (-(a.score or 0), ((a.submitted_at or a.started_at) - a.started_at).total_seconds()))
         for i, a in enumerate(order, 1):
             a.rank = i
         pcts = [a.percent or 0 for a in atts]
@@ -163,7 +215,10 @@ async def _notify_finish(test_id: int) -> None:
             started, finished = iso(test.started_at), iso(test.finished_at)
         n = len(rows)
         for a, u in rows:
-            txt = tr(u.lang, "result_msg", code=code, percent=f"{(a.percent or 0):.1f}",
+            txt = tr(u.lang, "result_msg", code=code,
+                     score=f"{(a.score or 0):g}",
+                     max_score=f"{(a.max_score or rash.MAX_SCORE):g}",
+                     percent=f"{(a.percent or 0):.1f}",
                      level=a.level or tr(u.lang, "no_level"), rank=a.rank, n=n,
                      motivation=rash.motivation(u.lang, "good" if a.level else "low", salt=u.id))
             await safe(bot.send_message, u.chat_id, txt,
@@ -270,3 +325,72 @@ async def watcher() -> None:
         except Exception:
             log.exception("watcher xatosi")
         await asyncio.sleep(20)
+
+
+
+
+
+
+# ------------------------------------------------------------------ reklama va PDF
+async def broadcast_ad_message(src_msg) -> tuple[int, int]:
+    async with Session() as s:
+        chat_ids = list((await s.scalars(select(User.chat_id).where(User.registered == True))).all())  # noqa: E712
+
+    ok_cnt = 0
+    fail_cnt = 0
+    for cid in chat_ids:
+        res = await safe(bot.copy_message, chat_id=cid, from_chat_id=src_msg.chat.id, message_id=src_msg.message_id)
+        if res:
+            ok_cnt += 1
+        else:
+            fail_cnt += 1
+        await asyncio.sleep(0.05)
+    return ok_cnt, fail_cnt
+
+
+async def build_users_pdf() -> tuple[bytes, int]:
+    async with Session() as s:
+        users = list((await s.scalars(select(User).order_by(User.id))).all())
+
+    def _render() -> bytes:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        buf = BytesIO()
+        doc = SimpleDocTemplate(
+            buf, pagesize=landscape(A4), leftMargin=18, rightMargin=18, topMargin=18, bottomMargin=18
+        )
+        styles = getSampleStyleSheet()
+        story = [
+            Paragraph(f"Foydalanuvchilar ro'yxati (jami: {len(users)})", styles["Title"]),
+            Spacer(1, 10),
+        ]
+        data = [["#", "Ism Familiya", "Username", "ID", "Telefon", "Hudud", "Holat"]]
+        for i, u in enumerate(users, 1):
+            region = ", ".join(x for x in (u.region, u.district) if x) or "—"
+            data.append([
+                str(i),
+                full_name(u),
+                f"@{u.username}" if u.username else "—",
+                str(u.chat_id),
+                u.phone or "—",
+                region,
+                "Ro'yxatda" if u.registered else "Kutilmoqda",
+            ])
+        tbl = Table(data, repeatRows=1)
+        tbl.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f2937")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f3f4f6")]),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ]))
+        story.append(tbl)
+        doc.build(story)
+        return buf.getvalue()
+
+    pdf_bytes = await asyncio.to_thread(_render)
+    return pdf_bytes, len(users)

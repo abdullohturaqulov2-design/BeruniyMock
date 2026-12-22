@@ -25,9 +25,9 @@ HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8080"))
 
 CENTER_NAME = os.getenv("CENTER_NAME", "Beruniy o'quv markazi")
-CENTER_ADDRESS = os.getenv("CENTER_ADDRESS", "Toshkent, O'zbekiston")
-CENTER_LAT = float(os.getenv("CENTER_LAT", "41.311081"))
-CENTER_LON = float(os.getenv("CENTER_LON", "69.240562"))
+CENTER_ADDRESS = os.getenv("CENTER_ADDRESS", "Qarshi, O'zbekiston")
+CENTER_LAT = float(os.getenv("CENTER_LAT", "38.8504066,"))
+CENTER_LON = float(os.getenv("CENTER_LON", "65.8110387"))
 TEST_DURATION_MIN = int(os.getenv("TEST_DURATION_MIN", "90"))
 
 DATA_DIR = BASE_DIR / "data"
@@ -45,3 +45,7 @@ elif _db.startswith("postgres://"):
 elif _db.startswith("postgresql://"):
     _db = _db.replace("postgresql://", "postgresql+asyncpg://", 1)
 DATABASE_URL = _db
+
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_GRADER_MODEL = os.getenv("GEMINI_GRADER_MODEL", "gemini-2.5-flash").strip()

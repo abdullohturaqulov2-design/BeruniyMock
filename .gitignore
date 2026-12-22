@@ -2,3 +2,4 @@
 BeruniyRashMock/venv
 BeruniyRashMock/data/app.db
 .idea
+BeruniyRashMock/app/__pycache__

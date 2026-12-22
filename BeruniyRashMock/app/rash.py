@@ -322,7 +322,7 @@ def gemini_check_open_parts(
             part = str(row["part"]).lower()
             out[(q, part)] = bool(row["ok"])
         return out
-        except Exception as e:
+    except Exception as e:
         logging.getLogger("rash").warning("gemini_check_open_parts xatosi: %s", e)
         return None
 

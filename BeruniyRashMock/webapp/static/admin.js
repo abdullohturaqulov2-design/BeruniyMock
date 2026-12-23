@@ -177,11 +177,19 @@ async function vUsers() {
     await load();
   }
 }
+//function lbHtml(rows) {
+//  if (!rows.length) return `<div class="empty"><i>📭</i>${esc(t('no_rows'))}</div>`;
+//  return rows.map(r => `<div class="item" data-u="${r.user_id}"><div class="rank ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</div>${r.selfie ? `<img class="avatar" src="${esc(r.selfie)}">` : '<div class="avatar">👤</div>'}
+//    <div class="grow"><b>${esc(r.name)}</b><span class="muted">${esc(r.username)} · ${esc(t('correct'))}: ${r.correct}/45 · ⏱ ${fmtDur(r.time_sec)}</span></div><div style="text-align:right"><b>${r.percent}%</b><br>${levelBadge(r.level)}</div></div>`).join('');
+//}
+
 function lbHtml(rows) {
   if (!rows.length) return `<div class="empty"><i>📭</i>${esc(t('no_rows'))}</div>`;
-  return rows.map(r => `<div class="item" data-u="${r.user_id}"><div class="rank ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</div>${r.selfie ? `<img class="avatar" src="${esc(r.selfie)}">` : '<div class="avatar">👤</div>'}
+  return rows.map(r => `<div class="item" data-u="${r.user_id}"><div class="rank ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</div>${avatar(r)}
     <div class="grow"><b>${esc(r.name)}</b><span class="muted">${esc(r.username)} · ${esc(t('correct'))}: ${r.correct}/45 · ⏱ ${fmtDur(r.time_sec)}</span></div><div style="text-align:right"><b>${r.percent}%</b><br>${levelBadge(r.level)}</div></div>`).join('');
 }
+
+
 function bindLb() { document.querySelectorAll('#ulist [data-u], #sheet [data-u]').forEach(el => el.onclick = () => openUser(el.dataset.u)); }
 async function openUser(id) {
   const sh = openSheet(spinner());

@@ -72,7 +72,7 @@ def full_name(u: User) -> str:
     return n or (f"@{u.username}" if u.username else str(u.chat_id))
 
 
-DEFAULT_AVATAR_URL = "webapp/static/default-avatar.png"
+DEFAULT_AVATAR_URL = "/static/default-avatar.png"
 
 def media_url(rel: Optional[str]) -> str:
     if not rel:

@@ -20,7 +20,7 @@ from .services import admin_chat_ids, esc, full_name, safe, webapp_ok, webapp_ur
 from .texts import LANG_NAMES, tr, all_texts
 
 
-
+from .supabase_storage import supabase_enabled, upload_to_supabase
 
 from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
                            KeyboardButton, Message, ReplyKeyboardMarkup, ReplyKeyboardRemove, WebAppInfo)

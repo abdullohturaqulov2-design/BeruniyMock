@@ -306,17 +306,55 @@ async def reg_phone_text(m: Message, state: FSMContext):
     await _phone_ok(m, state, m.text)
 
 
+# @router.message(Reg.selfie, F.photo)
+# async def reg_selfie(m: Message, state: FSMContext):
+#     data = await state.get_data()
+#     rel = f"selfies/{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg"
+#     await m.bot.download(m.photo[-1].file_id, destination=UPLOAD_DIR / rel)
+#     await update_user(m.from_user.id, first_name=data["first_name"], last_name=data["last_name"], age=data["age"],
+#                       republic=data["republic"], region=data["region"], district=data["district"],
+#                       phone=data["phone"], selfie=rel, registered=True)
+#     await state.clear()
+#     u = await get_user(m.from_user)
+#     await m.answer(tr(u.lang, "reg_done"), reply_markup=main_kb(u))
+
+
+
 @router.message(Reg.selfie, F.photo)
 async def reg_selfie(m: Message, state: FSMContext):
     data = await state.get_data()
-    rel = f"selfies/{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg"
-    await m.bot.download(m.photo[-1].file_id, destination=UPLOAD_DIR / rel)
-    await update_user(m.from_user.id, first_name=data["first_name"], last_name=data["last_name"], age=data["age"],
-                      republic=data["republic"], region=data["region"], district=data["district"],
-                      phone=data["phone"], selfie=rel, registered=True)
+    photo = m.photo[-1]
+    buf = await m.bot.download(photo.file_id)
+    img_bytes = buf.read()
+
+    if supabase_enabled():
+        rel = await upload_to_supabase(
+            img_bytes,
+            filename=f"{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg",
+            content_type="image/jpeg",
+        )
+    else:
+        rel = f"selfies/{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg"
+        (UPLOAD_DIR / rel).parent.mkdir(parents=True, exist_ok=True)
+        (UPLOAD_DIR / rel).write_bytes(img_bytes)
+
+    await update_user(
+        m.from_user.id,
+        first_name=data["first_name"],
+        last_name=data["last_name"],
+        age=data["age"],
+        republic=data["republic"],
+        region=data["region"],
+        district=data["district"],
+        phone=data["phone"],
+        selfie=rel,
+        registered=True,
+    )
     await state.clear()
     u = await get_user(m.from_user)
     await m.answer(tr(u.lang, "reg_done"), reply_markup=main_kb(u))
+
+
 
 
 @router.message(Reg.selfie)

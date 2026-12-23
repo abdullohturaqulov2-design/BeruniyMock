@@ -73,7 +73,22 @@ function fmtClock(sec) { sec = Math.max(0, Math.floor(sec)); const h = Math.floo
 const levelBadge = l => l ? `<span class="badge L-${esc(l)}">${esc(l)}</span>` : '';
 const spinner = () => '<div class="spin"></div>';
 const fullName = u => ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || (u.username ? '@' + u.username : String(u.chat_id));
-const avatar = (u, cls = '') => u.selfie ? `<img class="avatar ${cls}" src="${esc(u.selfie)}">` : `<div class="avatar ${cls}">👤</div>`;
+//const avatar = (u, cls = '') => u.selfie ? `<img class="avatar ${cls}" src="${esc(u.selfie)}">` : `<div class="avatar ${cls}">👤</div>`;
+const DEFAULT_AVATAR = '/static/default-avatar.png';
+const avatar = (u, cls = '') => {
+  const src = (u && u.selfie) ? u.selfie : DEFAULT_AVATAR;
+  return `<img class="avatar ${cls}" src="${esc(src)}" alt="avatar" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}';">`;
+};
+//```[cite: 15]
+
+//### Nima o‘zgaradi?
+//* `u.selfie` bo‘sh bo‘lsa ham, `DEFAULT_AVATAR` (`/static/default-avatar.png`) chiqadi[cite: 15].
+//* `u.selfie` bor bo‘lsa-yu, lekin yuklanmay qolsa (`onerror`), buzilgan rasm o‘rniga yana `/static/default-avatar.png` ko‘rinadi[cite: 15].
+//* `index.html` ga hech narsa qo‘shish shart emas, u allaqachon `/static/common.js` ni ulab olgan[cite: 18].
+
+//Esda tuting: `webapp/static/default-avatar.png` fayli haqiqatan joyida turgan bo‘lsin, aks holda `onerror` ham 404 ga tushadi[cite: 15].
+
+
 function newsHtml(n) {
   let media = '';
   if (n.media_type === 'image') media = `<img src="${esc(n.media_url)}" loading="lazy">`;

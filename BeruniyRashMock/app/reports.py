@@ -80,8 +80,13 @@ def build_report(test: dict, rows: list[dict]) -> bytes:
     if rows:
         data = [["O'rin", "Ism familiya", "Username", "To'g'ri", "Foiz", "Daraja", "Sertifikat", "Vaqt"]]
         for r in rows:
-            cert = r.get("cert_code") or r.get("certificate_code") or (
-                f"CERT-{test['code']}-{r['attempt_id']}" if r.get("level") else "—"
+            att_id = r.get("attempt_id")
+            code_str = test.get("code", "")
+            cert = (
+                    r.get("cert_code")
+                    or r.get("certificate_code")
+                    or (f"CERT-{code_str}-{att_id}" if r.get("level") and att_id else (
+                "—" if not r.get("level") else f"CERT-{code_str}"))
             )
             data.append([
                 str(r["rank"]),

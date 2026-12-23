@@ -205,41 +205,130 @@ async def finish_test(test_id: int) -> bool:
     return True
 
 
+# async def _notify_finish(test_id: int) -> None:
+#     try:
+#         async with Session() as s:
+#             test = await s.get(Test, test_id)
+#             rows = (await s.execute(select(Attempt, User).join(User, User.id == Attempt.user_id)
+#                                     .where(Attempt.test_id == test_id))).all()
+#             part_ids = {u.id for _, u in rows} or {0}
+#             others = (await s.execute(select(User.chat_id, User.lang).where(
+#                 User.registered == True, User.id.not_in(part_ids)))).all()  # noqa: E712
+#             admins = await admin_chat_ids(s)
+#             lb = await leaderboard(s, test_id)
+#             code, title = test.code, test.title
+#             started, finished = iso(test.started_at), iso(test.finished_at)
+#         n = len(rows)
+#         for a, u in rows:
+#             txt = tr(u.lang, "result_msg", code=code,
+#                      score=f"{(a.score or 0):g}",
+#                      max_score=f"{(a.max_score or rash.MAX_SCORE):g}",
+#                      percent=f"{(a.percent or 0):.1f}",
+#                      level=a.level or tr(u.lang, "no_level"), rank=a.rank, n=n,
+#                      motivation=rash.motivation(u.lang, "good" if a.level else "low", salt=u.id))
+#             await safe(bot.send_message, u.chat_id, txt,
+#                        reply_markup=inline_web(tr(u.lang, "btn_results"), webapp_url("/app", tab="results")))
+#             await asyncio.sleep(0.04)
+#         for chat_id, lang in others:
+#             await safe(bot.send_message, chat_id, tr(lang, "test_finished_all", code=code, n=n))
+#             await asyncio.sleep(0.04)
+#         pdf = await asyncio.to_thread(reports.build_report,
+#                                       {"code": code, "title": title, "started": (started or "")[:16].replace("T", " "),
+#                                        "finished": (finished or "")[:16].replace("T", " ")}, lb)
+#         for cid in admins:
+#             await safe(bot.send_document, cid, BufferedInputFile(pdf, filename=f"test_{code}_natijalar.pdf"),
+#                        caption=f"📊 <b>{esc(code)}</b> kodli test yakunlandi.\n👥 Ishtirokchilar: <b>{n}</b>")
+#     except Exception:
+#         log.exception("yakunlash xabarlarida xato")
+
+
+
+
 async def _notify_finish(test_id: int) -> None:
     try:
         async with Session() as s:
             test = await s.get(Test, test_id)
-            rows = (await s.execute(select(Attempt, User).join(User, User.id == Attempt.user_id)
-                                    .where(Attempt.test_id == test_id))).all()
+            if not test:
+                return
+            if getattr(test, "report_sent", False):
+                return
+
+            rows = (await s.execute(
+                select(Attempt, User)
+                .join(User, User.id == Attempt.user_id)
+                .where(Attempt.test_id == test_id)
+            )).all()
             part_ids = {u.id for _, u in rows} or {0}
-            others = (await s.execute(select(User.chat_id, User.lang).where(
-                User.registered == True, User.id.not_in(part_ids)))).all()  # noqa: E712
+            others = (await s.execute(
+                select(User.chat_id, User.lang).where(
+                    User.registered == True, User.id.not_in(part_ids)  # noqa: E712
+                )
+            )).all()
             admins = await admin_chat_ids(s)
             lb = await leaderboard(s, test_id)
             code, title = test.code, test.title
             started, finished = iso(test.started_at), iso(test.finished_at)
+
         n = len(rows)
         for a, u in rows:
-            txt = tr(u.lang, "result_msg", code=code,
-                     score=f"{(a.score or 0):g}",
-                     max_score=f"{(a.max_score or rash.MAX_SCORE):g}",
-                     percent=f"{(a.percent or 0):.1f}",
-                     level=a.level or tr(u.lang, "no_level"), rank=a.rank, n=n,
-                     motivation=rash.motivation(u.lang, "good" if a.level else "low", salt=u.id))
-            await safe(bot.send_message, u.chat_id, txt,
-                       reply_markup=inline_web(tr(u.lang, "btn_results"), webapp_url("/app", tab="results")))
+            txt = tr(
+                u.lang, "result_msg",
+                code=code,
+                score=f"{(a.score or 0):g}",
+                max_score=f"{(a.max_score or rash.MAX_SCORE):g}",
+                percent=f"{(a.percent or 0):.1f}",
+                level=a.level or tr(u.lang, "no_level"),
+                rank=a.rank,
+                n=n,
+                motivation=rash.motivation(u.lang, "good" if a.level else "low", salt=u.id),
+            )
+            await safe(
+                bot.send_message, u.chat_id, txt,
+                reply_markup=inline_web(tr(u.lang, "btn_results"), webapp_url("/app", tab="results")),
+            )
             await asyncio.sleep(0.04)
+
         for chat_id, lang in others:
             await safe(bot.send_message, chat_id, tr(lang, "test_finished_all", code=code, n=n))
             await asyncio.sleep(0.04)
-        pdf = await asyncio.to_thread(reports.build_report,
-                                      {"code": code, "title": title, "started": (started or "")[:16].replace("T", " "),
-                                       "finished": (finished or "")[:16].replace("T", " ")}, lb)
+
+        pdf = await asyncio.to_thread(
+            reports.build_report,
+            {
+                "code": code,
+                "title": title,
+                "started": (started or "")[:16].replace("T", " "),
+                "finished": (finished or "")[:16].replace("T", " "),
+            },
+            lb,
+        )
+        sent_any = False
         for cid in admins:
-            await safe(bot.send_document, cid, BufferedInputFile(pdf, filename=f"test_{code}_natijalar.pdf"),
-                       caption=f"📊 <b>{esc(code)}</b> kodli test yakunlandi.\n👥 Ishtirokchilar: <b>{n}</b>")
+            ok = await safe(
+                bot.send_document,
+                cid,
+                BufferedInputFile(pdf, filename=f"test_{code}_natijalar.pdf"),
+                caption=(
+                    f"📊 <b>{esc(code)}</b> kodli test yakunlandi.\n"
+                    f"👥 Ishtirokchilar: <b>{n}</b>"
+                ),
+            )
+            if ok:
+                sent_any = True
+
+        # --- Shu yerga: agar sertifikat fayllarini ham yubormoqchi bo'lsangiz ---
+        # (100+ odamda zip yoki alohida navbat bilan yuborgan ma'qul)
+
+        if sent_any and hasattr(test, "report_sent"):
+            async with Session() as s:
+                t = await s.get(Test, test_id)
+                if t:
+                    t.report_sent = True
+                    await s.commit()
     except Exception:
         log.exception("yakunlash xabarlarida xato")
+
+
 
 
 # ------------------------------------------------------------------ xabar tarqatish
@@ -399,3 +488,4 @@ async def build_users_pdf() -> tuple[bytes, int]:
 
     pdf_bytes = await asyncio.to_thread(_render)
     return pdf_bytes, len(users)
+

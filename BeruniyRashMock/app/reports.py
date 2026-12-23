@@ -62,12 +62,39 @@ def build_report(test: dict, rows: list[dict]) -> bytes:
         t.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), "DV", 9), ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8ecf8")),
                                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#b8c0d8")), ("ALIGN", (1, 0), (-1, -1), "CENTER")]))
         s += [t, Spacer(1, 5 * mm)]
+    # if rows:
+    #     data = [["O'rin", "Ism familiya", "Username", "To'g'ri", "Foiz", "Daraja", "Vaqt"]]
+    #     for r in rows:
+    #         data.append([str(r["rank"]), Paragraph(escape(r["name"]), cell), Paragraph(escape(r.get("username") or "-"), cell),
+    #                      str(r["correct"]), f"{r['percent']:.1f}%", r["level"] or "—", fmt_dur(r["time_sec"])])
+    #     t = Table(data, repeatRows=1, colWidths=[14 * mm, 58 * mm, 38 * mm, 16 * mm, 18 * mm, 16 * mm, 18 * mm])
+    #     t.setStyle(TableStyle([
+    #         ("FONT", (0, 0), (-1, -1), "DV", 8.5), ("FONT", (0, 0), (-1, 0), "DV-B", 8.5),
+    #         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#12285c")), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+    #         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f3f5fb")]),
+    #         ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#c9cfe3")), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    #     ]))
+    #     s.append(t)
+    # doc.build(s)
+
     if rows:
-        data = [["O'rin", "Ism familiya", "Username", "To'g'ri", "Foiz", "Daraja", "Vaqt"]]
+        data = [["O'rin", "Ism familiya", "Username", "To'g'ri", "Foiz", "Daraja", "Sertifikat", "Vaqt"]]
         for r in rows:
-            data.append([str(r["rank"]), Paragraph(escape(r["name"]), cell), Paragraph(escape(r.get("username") or "-"), cell),
-                         str(r["correct"]), f"{r['percent']:.1f}%", r["level"] or "—", fmt_dur(r["time_sec"])])
-        t = Table(data, repeatRows=1, colWidths=[14 * mm, 58 * mm, 38 * mm, 16 * mm, 18 * mm, 16 * mm, 18 * mm])
+            cert = r.get("cert_code") or r.get("certificate_code") or (
+                f"CERT-{test['code']}-{r['attempt_id']}" if r.get("level") else "—"
+            )
+            data.append([
+                str(r["rank"]),
+                Paragraph(escape(r["name"]), cell),
+                Paragraph(escape(r.get("username") or "-"), cell),
+                str(r["correct"]),
+                f"{r['percent']:.1f}%",
+                r["level"] or "—",
+                Paragraph(escape(str(cert)), cell),
+                fmt_dur(r["time_sec"]),
+            ])
+        t = Table(data, repeatRows=1,
+                  colWidths=[12 * mm, 48 * mm, 30 * mm, 14 * mm, 16 * mm, 14 * mm, 34 * mm, 16 * mm])
         t.setStyle(TableStyle([
             ("FONT", (0, 0), (-1, -1), "DV", 8.5), ("FONT", (0, 0), (-1, 0), "DV-B", 8.5),
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#12285c")), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),

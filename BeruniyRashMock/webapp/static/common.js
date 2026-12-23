@@ -74,7 +74,7 @@ const levelBadge = l => l ? `<span class="badge L-${esc(l)}">${esc(l)}</span>` :
 const spinner = () => '<div class="spin"></div>';
 const fullName = u => ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || (u.username ? '@' + u.username : String(u.chat_id));
 //const avatar = (u, cls = '') => u.selfie ? `<img class="avatar ${cls}" src="${esc(u.selfie)}">` : `<div class="avatar ${cls}">👤</div>`;
-const DEFAULT_AVATAR = '/static/default-avatar.png';
+const DEFAULT_AVATAR = 'webapp/static/default-avatar.png';
 const avatar = (u, cls = '') => {
   const src = (u && u.selfie) ? u.selfie : DEFAULT_AVATAR;
   return `<img class="avatar ${cls}" src="${esc(src)}" alt="avatar" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}';">`;

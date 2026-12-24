@@ -364,8 +364,7 @@ async def _notify_finish(test_id: int) -> None:
         )
         sent_any = False
         for cid in admins:
-            ok = await
-            safe(
+            ok = await safe(
                 bot.send_document,
                 cid,
                 BufferedInputFile(pdf, filename=f"test_{code}_natijalar.pdf"),
@@ -381,8 +380,7 @@ async def _notify_finish(test_id: int) -> None:
         for a, u in rows:
             if not a.level:
                 continue
-            png_bytes, cert_link = await
-            get_or_create_attempt_certificate(a.id)
+            png_bytes, cert_link = await get_or_create_attempt_certificate(a.id)
             if png_bytes:
                 await safe(
                     bot.send_photo,

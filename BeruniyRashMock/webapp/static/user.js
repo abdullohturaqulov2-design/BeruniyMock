@@ -169,7 +169,7 @@ function rowHtml(q) {
     return `<div class="qrow ${a ? 'done' : ''}" id="q${q}"><div class="qn">${q}</div><div class="opts">${opts.map(o => `<button class="bub ${a === o ? 'sel' : ''} ${a ? 'lock' : ''}" data-q="${q}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
   }
   const part = p => { const v = (a && a[p]) || ''; const ro = !!v;
-    return `<div class="part"><b>${p})</b><input maxlength="30" data-q="${q}" data-p="${p}" value="${esc(v)}" ${ro ? 'readonly' : ''} placeholder="..."><span class="cnt">${v.length}/30</span>${ro ? '<span>🔒</span>' : `<button class="btn sm" data-save="${q}" data-p="${p}">✔</button>`}</div>`; };
+    return `<div class="part"><b>${p})</b><input maxlength="60" data-q="${q}" data-p="${p}" value="${esc(v)}" ${ro ? 'readonly' : ''} placeholder="..."><span class="cnt">${v.length}/30</span>${ro ? '<span>🔒</span>' : `<button class="btn sm" data-save="${q}" data-p="${p}">✔</button>`}</div>`; };
   return `<div class="qrow open ${qDone(q) ? 'done' : ''}" id="q${q}"><div class="qn">${q}</div>${part('a')}${part('b')}</div>`;
 }
 function barHtml() {

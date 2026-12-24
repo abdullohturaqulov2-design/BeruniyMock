@@ -8,7 +8,7 @@ uz: {
   code_ph:'Test kodi (faqat raqam)', check:'Tekshirish', not_found:"❌ Bunday kodli test yo'q", inactive:'⛔️ Bu test faol emas',
   found_active:'✅ Test faol!', begin:'Testni boshlash', resume:'Davom ettirish', already_sub:"Siz bu testni topshirgansiz. Natijani «Natijalarim» bo'limidan ko'rasiz.",
   marked:'Belgilangan', unmarked:'Belgilanmagan', finish_test:'Testni yakunlash', confirm_finish:'Belgilanmagan savollar: {n}. Testni yakunlaysizmi? Qaytib bo‘lmaydi.',
-  locked:'🔒 Javob belgilangan, o‘zgartirib bo‘lmaydi', saved:'Saqlandi 🔒', save:'Saqlash', sec_4:'1–32 savollar (A–D)', sec_6:'33–35 savollar (A–F)', sec_open:'36–45 savollar (yopiq, maks 30 belgi)',
+  locked:'🔒 Javob belgilangan, o‘zgartirib bo‘lmaydi', saved:'Saqlandi 🔒', save:'Saqlash', sec_4:'1–32 savollar (A–D)', sec_6:'33–35 savollar (A–F)', sec_open:'36–45 savollar (yopiq, maks 60 belgi)',
   fin_title:'Test yakunlandi!', fin_text:"Natijangizni test vaqti tugagach «Natijalarim» bo'limidan ko'rasiz.", to_results:'Natijalarim', expired:'⏰ Vaqt tugadi',
   st_progress:'Jarayonda', st_wait:'Natija kutilmoqda', st_graded:'Tayyor', rank:"O'rin", correct:"To'g'ri javoblar", score:'Ball', time_spent:'Sarflangan vaqt',
   issued:'Berilgan sana', expires:'Amal qilish muddati', view_cert:"🎓 Sertifikatni ko'rish", close:'Yopish', your_ans:'Sizning javobingiz', right_ans:"To'g'ri javob",
@@ -26,7 +26,7 @@ ru: {
   code_ph:'Код теста (только цифры)', check:'Проверить', not_found:'❌ Теста с таким кодом нет', inactive:'⛔️ Этот тест не активен',
   found_active:'✅ Тест активен!', begin:'Начать тест', resume:'Продолжить', already_sub:'Вы уже сдали этот тест. Результат в разделе «Результаты».',
   marked:'Отмечено', unmarked:'Не отмечено', finish_test:'Завершить тест', confirm_finish:'Не отмечено вопросов: {n}. Завершить тест? Вернуться будет нельзя.',
-  locked:'🔒 Ответ уже отмечен, изменить нельзя', saved:'Сохранено 🔒', save:'Сохранить', sec_4:'Вопросы 1–32 (A–D)', sec_6:'Вопросы 33–35 (A–F)', sec_open:'Вопросы 36–45 (открытые, макс. 30 символов)',
+  locked:'🔒 Ответ уже отмечен, изменить нельзя', saved:'Сохранено 🔒', save:'Сохранить', sec_4:'Вопросы 1–32 (A–D)', sec_6:'Вопросы 33–35 (A–F)', sec_open:'Вопросы 36–45 (открытые, макс. 60 символов)',
   fin_title:'Тест завершён!', fin_text:'Результат появится в разделе «Результаты» после окончания теста.', to_results:'Результаты', expired:'⏰ Время вышло',
   st_progress:'В процессе', st_wait:'Ожидание результата', st_graded:'Готово', rank:'Место', correct:'Верных ответов', score:'Балл', time_spent:'Затрачено времени',
   issued:'Дата выдачи', expires:'Срок действия', view_cert:'🎓 Открыть сертификат', close:'Закрыть', your_ans:'Ваш ответ', right_ans:'Правильный ответ',
@@ -44,7 +44,7 @@ en: {
   code_ph:'Test code (digits only)', check:'Check', not_found:'❌ No test with this code', inactive:'⛔️ This test is not active',
   found_active:'✅ Test is active!', begin:'Start test', resume:'Resume', already_sub:'You have already submitted this test. See the result in «Results».',
   marked:'Marked', unmarked:'Unmarked', finish_test:'Finish test', confirm_finish:'Unanswered questions: {n}. Finish the test? This cannot be undone.',
-  locked:'🔒 Answer is locked and cannot be changed', saved:'Saved 🔒', save:'Save', sec_4:'Questions 1–32 (A–D)', sec_6:'Questions 33–35 (A–F)', sec_open:'Questions 36–45 (open, max 30 chars)',
+  locked:'🔒 Answer is locked and cannot be changed', saved:'Saved 🔒', save:'Save', sec_4:'Questions 1–32 (A–D)', sec_6:'Questions 33–35 (A–F)', sec_open:'Questions 36–45 (open, max 60 chars)',
   fin_title:'Test finished!', fin_text:'You will see your result in «Results» after the test ends.', to_results:'Results', expired:'⏰ Time is up',
   st_progress:'In progress', st_wait:'Awaiting result', st_graded:'Ready', rank:'Rank', correct:'Correct answers', score:'Score', time_spent:'Time spent',
   issued:'Issued', expires:'Valid until', view_cert:'🎓 View certificate', close:'Close', your_ans:'Your answer', right_ans:'Correct answer',
@@ -169,7 +169,7 @@ function rowHtml(q) {
     return `<div class="qrow ${a ? 'done' : ''}" id="q${q}"><div class="qn">${q}</div><div class="opts">${opts.map(o => `<button class="bub ${a === o ? 'sel' : ''} ${a ? 'lock' : ''}" data-q="${q}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
   }
   const part = p => { const v = (a && a[p]) || ''; const ro = !!v;
-    return `<div class="part"><b>${p})</b><input maxlength="60" data-q="${q}" data-p="${p}" value="${esc(v)}" ${ro ? 'readonly' : ''} placeholder="..."><span class="cnt">${v.length}/30</span>${ro ? '<span>🔒</span>' : `<button class="btn sm" data-save="${q}" data-p="${p}">✔</button>`}</div>`; };
+    return `<div class="part"><b>${p})</b><input maxlength="60" data-q="${q}" data-p="${p}" value="${esc(v)}" ${ro ? 'readonly' : ''} placeholder="..."><span class="cnt">${v.length}/60</span>${ro ? '<span>🔒</span>' : `<button class="btn sm" data-save="${q}" data-p="${p}">✔</button>`}</div>`; };
   return `<div class="qrow open ${qDone(q) ? 'done' : ''}" id="q${q}"><div class="qn">${q}</div>${part('a')}${part('b')}</div>`;
 }
 function barHtml() {
@@ -195,7 +195,7 @@ function bindExam() {
     if (sv) { const q = sv.dataset.save, p = sv.dataset.p, inp = $(`input[data-q="${q}"][data-p="${p}"]`); const v = inp.value.trim(); if (!v) return; await sendAnswer(+q, v, p); }
     if (e.target.id === 'fin') finishExam();
   };
-  app.oninput = e => { const i = e.target; if (i.dataset && i.dataset.p) i.nextElementSibling.textContent = i.value.length + '/30'; };
+  app.oninput = e => { const i = e.target; if (i.dataset && i.dataset.p) i.nextElementSibling.textContent = i.value.length + '/60'; };
   app.onkeydown = e => { const i = e.target; if (e.key === 'Enter' && i.dataset && i.dataset.p) { const bt = i.parentElement.querySelector('[data-save]'); bt && bt.click(); } };
 }
 async function sendAnswer(q, value, part) {

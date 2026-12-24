@@ -254,7 +254,7 @@ async def answer(attempt_id: int, body: AnswerIn, user: User = Depends(current_u
     elif 36 <= q <= 45:
         part = (body.part or "").lower()
         v = body.value.strip()
-        if part not in ("a", "b") or not v or len(v) > 30:
+        if part not in ("a", "b") or not v or len(v) > 60:
             raise HTTPException(400, "bad_value")
         cur = dict(ans.get(str(q)) or {})
         if part in cur:

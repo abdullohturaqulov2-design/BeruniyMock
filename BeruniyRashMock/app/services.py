@@ -25,6 +25,10 @@ from io import BytesIO
 from .config import GEMINI_API_KEY, GEMINI_GRADER_MODEL
 
 
+from . import certificate
+from .supabase_storage import supabase_enabled, upload_certificate_to_supabase
+
+
 log = logging.getLogger("services")
 _tasks: set = set()
 
@@ -123,6 +127,55 @@ async def leaderboard(s, test_id: int) -> list[dict]:
                     "percent": a.percent or 0.0, "level": a.level or "", "correct": a.correct or 0,
                     "score": a.score, "time_sec": max(0, sec)})
     return out
+
+
+
+async def get_or_create_attempt_certificate(attempt_id: int) -> tuple[Optional[bytes], Optional[str]]:
+    async with Session() as s:
+        a = await s.get(Attempt, attempt_id)
+        if not a or not a.level:
+            return None, None
+        if a.cert_url:
+            return None, a.cert_url
+
+        u = await s.get(User, a.user_id)
+        t = await s.get(Test, a.test_id)
+        if not u or not t:
+            return None, None
+
+        cert_code = f"{t.code}-{u.chat_id}-{a.id}"
+        payload = {
+            "number": cert_code,
+            "name": full_name(u),
+            "familiya": u.last_name or "",
+            "ism": u.first_name or "",
+            "level": a.level,
+            "percent": f"{(a.percent or 0):.1f}",
+            "score": f"{(a.score or 0):g}",
+            "issued": (a.submitted_at or utcnow()).strftime("%d.%m.%Y"),
+        }
+        png_bytes = await asyncio.to_thread(certificate.render_certificate, None, payload, None)
+
+        if supabase_enabled():
+            try:
+                _, public_url = await upload_certificate_to_supabase(
+                    data=png_bytes,
+                    cert_code=cert_code,
+                    ext=".png",
+                    content_type="image/png",
+                )
+                a.cert_url = public_url
+                await s.commit()
+                return png_bytes, public_url
+            except Exception:
+                log.exception("sertifikatni supabase ga yuklashda xato")
+
+        rel = f"certificates/{cert_code}.png"
+        dest = UPLOAD_DIR / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(png_bytes)
+        return png_bytes, f"/media/{rel}"
+
 
 
 # ------------------------------------------------------------------ testni yakunlash
@@ -311,7 +364,8 @@ async def _notify_finish(test_id: int) -> None:
         )
         sent_any = False
         for cid in admins:
-            ok = await safe(
+            ok = await
+            safe(
                 bot.send_document,
                 cid,
                 BufferedInputFile(pdf, filename=f"test_{code}_natijalar.pdf"),
@@ -323,8 +377,26 @@ async def _notify_finish(test_id: int) -> None:
             if ok:
                 sent_any = True
 
-        # --- Shu yerga: agar sertifikat fayllarini ham yubormoqchi bo'lsangiz ---
-        # (100+ odamda zip yoki alohida navbat bilan yuborgan ma'qul)
+        # MANA SHU YERGA (2 ta izoh satri o'rniga):
+        for a, u in rows:
+            if not a.level:
+                continue
+            png_bytes, cert_link = await
+            get_or_create_attempt_certificate(a.id)
+            if png_bytes:
+                await safe(
+                    bot.send_photo,
+                    u.chat_id,
+                    BufferedInputFile(png_bytes, filename=f"sertifikat_{code}.png"),
+                    caption=f"🏅 <b>{esc(code)}</b> — daraja: <b>{esc(a.level)}</b>",
+                )
+            elif cert_link:
+                await safe(
+                    bot.send_message,
+                    u.chat_id,
+                    f"🏅 Sertifikat: {cert_link}",
+                )
+            await asyncio.sleep(0.05)
 
         if sent_any and hasattr(test, "report_sent"):
             async with Session() as s:

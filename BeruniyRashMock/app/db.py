@@ -76,6 +76,7 @@ class Attempt(Base):
     rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     correct: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     details: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    cert_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
 
 class News(Base):

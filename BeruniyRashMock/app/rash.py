@@ -28,12 +28,12 @@ import numpy as np
 # LEVELS = [("A+", 70.0), ("A", 65.0), ("B+", 60.0), ("B", 55.0), ("C+", 50.0), ("C", 46.0)]
 # (daraja, minimal ball) - maksimal ball 72.5; past darajaga sertifikat berilmaydi
 LEVELS = [
-    ("A+", 70.0),
-    ("A", 65.0),
-    ("B+", 60.0),
-    ("B", 55.0),
-    ("C+", 50.0),
-    ("C", 46.0),
+    ("A+", 65.0),
+    ("A", 60.0),
+    ("B+", 55.0),
+    ("B", 50.0),
+    ("C+", 45.0),
+    ("C", 41.0),
 ]
 CERT_LEVELS = {l for l, _ in LEVELS}
 MIN_CALIBRATION = 5

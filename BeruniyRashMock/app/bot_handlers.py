@@ -319,24 +319,33 @@ async def reg_phone_text(m: Message, state: FSMContext):
 #     await m.answer(tr(u.lang, "reg_done"), reply_markup=main_kb(u))
 
 
+from .supabase_storage import supabase_enabled, upload_to_supabase
 
 @router.message(Reg.selfie, F.photo)
 async def reg_selfie(m: Message, state: FSMContext):
     data = await state.get_data()
     photo = m.photo[-1]
     buf = await m.bot.download(photo.file_id)
-    img_bytes = buf.read()
+    if hasattr(buf, "seek"):
+        buf.seek(0)
+    img_bytes = buf.getvalue() if hasattr(buf, "getvalue") else buf.read()
 
-    if supabase_enabled():
-        rel = await upload_to_supabase(
-            img_bytes,
-            filename=f"{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg",
-            content_type="image/jpeg",
-        )
-    else:
-        rel = f"selfies/{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg"
-        (UPLOAD_DIR / rel).parent.mkdir(parents=True, exist_ok=True)
-        (UPLOAD_DIR / rel).write_bytes(img_bytes)
+    try:
+        if supabase_enabled():
+            rel = await upload_to_supabase(
+                img_bytes,
+                filename=f"{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg",
+                content_type="image/jpeg",
+            )
+        else:
+            rel = f"selfies/{m.from_user.id}_{uuid.uuid4().hex[:8]}.jpg"
+            dest = UPLOAD_DIR / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(img_bytes)
+    except Exception:
+        log.exception("selfi yuklashda xato")
+        u = await get_user(m.from_user)
+        return await m.answer(tr(u.lang, "err"))
 
     await update_user(
         m.from_user.id,

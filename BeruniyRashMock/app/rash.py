@@ -18,22 +18,29 @@ Baholash bosqichlari:
 """
 from __future__ import annotations
 
-import re
 from datetime import date
 from typing import Optional
 
 import numpy as np
 
+
+import json
+import logging
+import re
+import urllib.request
+
+
+
 # (daraja, minimal foiz) - past darajaga sertifikat berilmaydi
 # LEVELS = [("A+", 70.0), ("A", 65.0), ("B+", 60.0), ("B", 55.0), ("C+", 50.0), ("C", 46.0)]
 # (daraja, minimal ball) - maksimal ball 72.5; past darajaga sertifikat berilmaydi
 LEVELS = [
-    ("A+", 65.0),
-    ("A", 60.0),
-    ("B+", 55.0),
-    ("B", 50.0),
-    ("C+", 45.0),
-    ("C", 41.0),
+    ("A+", 70.0),
+    ("A", 65.0),
+    ("B+", 60.0),
+    ("B", 55.0),
+    ("C+", 50.0),
+    ("C", 46.0),
 ]
 CERT_LEVELS = {l for l, _ in LEVELS}
 MIN_CALIBRATION = 5
@@ -65,10 +72,42 @@ def _build_items():
     return items
 
 
+
+TARGET_MAX_SCORE = 100.0  # Hammasini topsa 100.0 ball
+BASE_PERCENT_SCORE = 65.0  # Foiz hisoblash bazasi (xohlasangiz 100.0 qiling)
+
 ITEMS = _build_items()
-W = np.array([i[2] for i in ITEMS])
-B0 = np.array([i[3] for i in ITEMS])
-MAX_SCORE = float(W.sum())
+_raw_w = np.array([i[2] for i in ITEMS], dtype=float)
+_scale = TARGET_MAX_SCORE / float(_raw_w.sum())
+
+W = _raw_w * _scale
+B0 = np.array([i[3] for i in ITEMS], dtype=float)
+MAX_SCORE = float(W.sum())  # 100.0
+
+
+def percent_for_score(raw: float) -> float:
+    if raw <= 0:
+        return 0.0
+    return round(min(100.0, max(0.0, 100.0 * float(raw) / BASE_PERCENT_SCORE)), 1)
+
+
+def level_for(score: float, correct_count: int = 0, total_questions: int = 45) -> str:
+    """Ball bo'yicha daraja; agar foydalanuvchi juda ko'p savolni (masalan >= 34/45) topgan bo'lsa,
+    past daraja (C) ga tushib qolmasligi uchun yordamchi tayanch qo'llaydi."""
+    for name, lo in LEVELS:
+        if score >= lo:
+            return name
+    # Yechilgan savollar sonini ham hisobga olish (masalan, kechagi 34/45 holati)
+    if total_questions > 0 and correct_count >= 34 and score >= 40.0:
+        return "C"
+    return ""
+
+
+
+# ITEMS = _build_items()
+# W = np.array([i[2] for i in ITEMS])
+# B0 = np.array([i[3] for i in ITEMS])
+# MAX_SCORE = float(W.sum())
 
 
 # ---------------------------------------------------------------- javoblarni tekshirish
@@ -176,14 +215,16 @@ def grade_test(key: dict, answers_list: list[dict]) -> list[dict]:
     out = []
     for i, (resp, details) in enumerate(scored):
         raw = float(np.dot(R[i], W))
-        percent = float(100.0 * (W * _sig(th[i] - B0)).sum() / W.sum())
-        percent = round(max(0.0, min(100.0, percent)), 1)
-        if raw == 0:  # hech narsa to'g'ri bo'lmasa - 0%
-            percent = 0.0
+        percent = percent_for_score(raw)
+        correct_q = sum(1 for d in details if d["ok"])
         out.append({
-            "raw": round(raw, 2), "max": round(MAX_SCORE, 2), "theta": round(float(th[i]), 3),
-            "percent": percent, "level": level_for(raw), "details": details,
-            "correct": sum(1 for d in details if d["ok"]),
+            "raw": round(raw, 2),
+            "max": round(MAX_SCORE, 2),
+            "theta": round(float(th[i]), 3),
+            "percent": percent,
+            "level": level_for(raw, correct_q, len(details)),
+            "details": details,
+            "correct": correct_q,
         })
     return out
 
@@ -277,7 +318,7 @@ import urllib.request
 def gemini_check_open_parts(
     items: list[dict],
     api_key: str,
-    model: str = "gemini-3.5-flash-lite",
+    model: str = "gemini-2.5-flash",
     timeout: int = 25,
 ) -> dict[tuple[int, str], bool] | None:
     """
@@ -314,7 +355,8 @@ def gemini_check_open_parts(
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.S)
         parsed = json.loads(text)
         out: dict[tuple[int, str], bool] = {}
         for row in parsed.get("results", []):
@@ -327,14 +369,65 @@ def gemini_check_open_parts(
         return None
 
 
+# def rebuild_result_from_resp(key: dict, ans: dict, resp: list[int], details: list[dict], theta: float) -> dict:
+#     """Gemini o'zgartirgan 0/1 javoblar massividan raw, percent, level va details ni qayta hisoblaydi."""
+#     R_row = np.array(resp, dtype=float)
+#     raw = float(np.dot(R_row, W))
+#     percent = percent_for_score(raw)
+#     correct_q = sum(1 for d in new_details if d["ok"])
+#     return {
+#         "raw": round(raw, 2),
+#         "max": round(MAX_SCORE, 2),
+#         "theta": round(float(theta), 3),
+#         "percent": percent,
+#         "level": level_for(raw, correct_q, len(new_details)),
+#         "details": new_details,
+#         "correct": correct_q,
+#     }
+#
+#     resp_map: dict[tuple[int, Optional[str]], int] = {}
+#     idx = 0
+#     for q in range(1, 46):
+#         if q <= 35:
+#             resp_map[(q, None)] = int(resp[idx])
+#             idx += 1
+#         else:
+#             for p in ("a", "b"):
+#                 resp_map[(q, p)] = int(resp[idx])
+#                 idx += 1
+#
+#     new_details = []
+#     for d in details:
+#         if d.get("type") == "open":
+#             q = d["q"]
+#             parts = []
+#             for p_item in d["parts"]:
+#                 p = p_item["part"]
+#                 ok = bool(resp_map.get((q, p), 0))
+#                 parts.append({**p_item, "ok": ok})
+#             new_details.append({**d, "parts": parts, "ok": all(x["ok"] for x in parts)})
+#         else:
+#             new_details.append(d)
+#
+#     return {
+#         "raw": round(raw, 2),
+#         "max": round(MAX_SCORE, 2),
+#         "theta": round(float(theta), 3),
+#         "percent": percent,
+#         "level": level_for(raw),
+#         "details": new_details,
+#         "correct": sum(1 for d in new_details if d["ok"]),
+#     }
+
+
+
+
+
 def rebuild_result_from_resp(key: dict, ans: dict, resp: list[int], details: list[dict], theta: float) -> dict:
     """Gemini o'zgartirgan 0/1 javoblar massividan raw, percent, level va details ni qayta hisoblaydi."""
     R_row = np.array(resp, dtype=float)
     raw = float(np.dot(R_row, W))
-    percent = float(100.0 * (W * _sig(theta - B0)).sum() / W.sum())
-    percent = round(max(0.0, min(100.0, percent)), 1)
-    if raw == 0:
-        percent = 0.0
+    percent = percent_for_score(raw)
 
     resp_map: dict[tuple[int, Optional[str]], int] = {}
     idx = 0
@@ -360,12 +453,13 @@ def rebuild_result_from_resp(key: dict, ans: dict, resp: list[int], details: lis
         else:
             new_details.append(d)
 
+    correct_q = sum(1 for d in new_details if d["ok"])
     return {
         "raw": round(raw, 2),
         "max": round(MAX_SCORE, 2),
         "theta": round(float(theta), 3),
         "percent": percent,
-        "level": level_for(raw),
+        "level": level_for(raw, correct_q, len(new_details)),
         "details": new_details,
-        "correct": sum(1 for d in new_details if d["ok"]),
+        "correct": correct_q,
     }
